@@ -1,32 +1,27 @@
 # Twig Converter for phpBB 4
 
-This repository contains a phpBB 4 compatible build of **Twig Converter** by kasimi.
+Twig Converter by kasimi, maintained for phpBB 4 by bennybernaer.
 
 ## Version
 
-1.3.1
+1.3.2 — see [CHANGELOG.md](CHANGELOG.md).
 
-## Changes for phpBB 4
+## Requirements
 
-- Replaced the removed `Twig_Source` class with `Twig\Source`
-- Added detection of phpBB 4 styles using `composer.json` with `type: phpbb-style`
-- Requires PHP 8.2 or newer
-- Targets phpBB 4.0.x
+- phpBB 4.0.x (including development/pre-release versions)
+- PHP 8.2 or newer, subject to phpBB's own requirements
+- PHP ZIP extension
+- Writable board `store/` directory
 
-## Installation
+## Installation / update
 
-Copy the extension to:
+1. Disable Twig Converter in the ACP if already installed.
+2. Copy the `kasimi/twigconverter/` directory into the board's `ext/` directory (replace the old files when updating).
+3. Enable Twig Converter under **Customise → Manage extensions**.
+4. Open the Twig Converter ACP module and select a style or extension.
 
-`ext/kasimi/twigconverter/`
+No database data deletion is required for this update. Converted files are downloaded in a ZIP archive. Temporary archives are removed after the download; existing archives from older versions are not removed automatically. Original template files remain unchanged. Review and test converted templates before use. This is a development tool, not a complete phpBB 3.3-to-4.0 migration utility.
 
-Then enable **Twig Converter** in the phpBB ACP under **Customise → Manage extensions**.
+## Credits and license
 
-The PHP ZIP extension must be enabled.
-
-## Credits
-
-Original extension by **kasimi**. The phpBB 4 compatibility changes are maintained in this repository by **bennybernaer**.
-
-## License
-
-GNU General Public License v2.0 only (GPL-2.0-only).
+Original extension by **kasimi** (2017); phpBB 4 compatibility and maintenance by **bennybernaer**. Licensed under GNU GPL v2 only; see [license.txt](license.txt).

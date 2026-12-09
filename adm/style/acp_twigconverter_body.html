@@ -4,24 +4,22 @@
 
 <form id="acp_twigconverter" method="post" action="{{ U_ACTION }}">
 	<fieldset>
-		{% if ERROR %}<p class="error">{{ ERROR }}</p>{% endif %}
+		{% if ERROR %}<p class="error">{{ ERROR|e('html') }}</p>{% endif %}
 		<dl>
 			<dt><label for="name">{{ lang('TWIGCONVERTER_SELECT') ~ lang('COLON') }}</label><br><span>{{ lang('TWIGCONVERTER_SELECT_EXPLAIN') }}</span></dt>
-			<dd><select name="name" id="name">
+			<dd><select name="name" id="name" required>
 				<option value="" selected disabled>{{ lang('TWIGCONVERTER_SELECT_EXT') }}</option>
 				{% for ext in loops.ext %}
-					<option value="{{ ext.NAME }}">{{ lang('TWIGCONVERTER_EXT', ext.NAME) }}</option>
+					<option value="{{ ext.NAME|e('html_attr') }}">{{ lang('TWIGCONVERTER_EXT', ext.NAME)|e('html') }}</option>
 				{% endfor %}
 				{% for style in loops.style %}
-					<option value="{{ style.NAME }}">{{ lang('TWIGCONVERTER_STYLE', style.NAME) }}</option>
+					<option value="{{ style.NAME|e('html_attr') }}">{{ lang('TWIGCONVERTER_STYLE', style.NAME)|e('html') }}</option>
 				{% endfor %}
 			</select></dd>
 		</dl>
-
 		<p class="submit-buttons">
-			<input class="button1" type="submit" id="submit" name="submit" value="{{ lang('SUBMIT') }}" onclick="document.querySelector('.error').remove();">
+			<input class="button1" type="submit" id="submit" name="submit" value="{{ lang('SUBMIT') }}">
 		</p>
-
 		{{ S_FORM_TOKEN }}
 	</fieldset>
 </form>
