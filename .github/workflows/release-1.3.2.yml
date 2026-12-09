@@ -1,0 +1,83 @@
+name: Release Twig Converter 1.3.2
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-1.3.2.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: twigconverter-release-1.3.2
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate and package the checked source
+        env:
+          SOURCE_SHA: e6abf1678e57ed0489687f14040eeb834dd143b1
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess, zipfile
+          expected = {
+              "CHANGELOG.md": "2098e59812c69c0ffe31361e9740ce0337f1732b",
+              "README.md": "26ccea31fe45dba89e841a23da0fcb47760f9d51",
+              "acp/main_info.php": "ce6540458579010f97599bb562de0244aba8cfab",
+              "acp/main_module.php": "b28e904181f743f2392fee42712665a607ec7e20",
+              "adm/style/acp_twigconverter_body.html": "c0d93d9423e192c8ae10d88403245957d89ec95c",
+              "composer.json": "35ca94daa014b3fd2b95ba1055c29c396528e20d",
+              "config/services.yml": "1c931a3bba9cf98ad1355d38dad1c5ca7888fd79",
+              "controller/main.php": "9c4279dd49c59e696d503b8ca6f94754d23d75b2",
+              "ext.php": "117241d69ecd78cf89f555381a014df9ed40c31e",
+              "language/en/common.php": "1c0743db4d13bf048c2a29b8140f5827579f351a",
+              "language/en/info_acp_phpbb2twig.php": "73a1c6ac506623c00fc357984fc297b8bae60508",
+              "license.txt": "9efa6fbc962836e243e20f7f23db062e2c077d28",
+              "migrations/install_acp_module.php": "33c718e25faddb7e6f45dd7adb736a4032b5cd69",
+          }
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          archive = root / "kasimi_twigconverter_1.3.2_phpbb4.zip"
+          with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              for path, digest in expected.items():
+                  data = subprocess.check_output(["git", "show", os.environ["SOURCE_SHA"] + ":" + path])
+                  assert hashlib.sha1(("blob %d" % len(data)).encode() + b"\0" + data).hexdigest() == digest, path
+                  assert pathlib.Path(path).read_bytes() == data, path
+                  if path.endswith(".php"):
+                      subprocess.run(["php", "-l", path], check=True)
+                  if path == "composer.json":
+                      assert json.loads(data)["version"] == "1.3.2"
+                  z.writestr("kasimi/twigconverter/" + path, data)
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None
+              assert len(z.namelist()) == 13
+          notes = pathlib.Path("CHANGELOG.md").read_text().split("## 1.3.2", 1)[1].split("## 1.3.1", 1)[0].split("\n", 1)[1].strip()
+          (root / "release-notes.md").write_text("## Twig Converter 1.3.2 for phpBB 4\n\n" + notes + "\n\nInstallation: extract the kasimi/twigconverter directory into ext/.\n")
+          print(archive)
+          PY
+      - name: Publish stable release and mirror ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: e6abf1678e57ed0489687f14040eeb834dd143b1
+        run: |
+          set -euo pipefail
+          tag=1.3.2-phpbb4
+          asset=kasimi_twigconverter_1.3.2_phpbb4.zip
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite it."
+            exit 1
+          fi
+          mkdir -p downloads
+          cp "$RUNNER_TEMP/$asset" "downloads/$asset"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "downloads/$asset"
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Twig Converter 1.3.2 release ZIP to downloads"
+            git push origin HEAD:main
+          fi
+          gh release create "$tag" "$RUNNER_TEMP/$asset" --target "$SOURCE_SHA" --title "Twig Converter 1.3.2 for phpBB 4" --notes-file "$RUNNER_TEMP/release-notes.md" --latest
+          gh release view "$tag" --json url,tagName,isDraft,isPrerelease,assets
